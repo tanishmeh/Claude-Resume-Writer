@@ -30,21 +30,6 @@ fi
 
 echo -e "${GREEN}✓${NC} Docker is installed and running"
 
-# ── Check Claude CLI auth ──────────────────────────────────────────────────
-
-if [ ! -d "$HOME/.claude" ]; then
-    echo -e "${YELLOW}Warning: ~/.claude directory not found.${NC}"
-    echo "You need Claude Code CLI installed and authenticated on your host machine."
-    echo ""
-    echo "  Install:      npm install -g @anthropic-ai/claude-code"
-    echo "  Authenticate: claude"
-    echo ""
-    echo "After authenticating, re-run this script."
-    exit 1
-fi
-
-echo -e "${GREEN}✓${NC} Claude CLI config found (~/.claude)"
-
 # ── Create local files if missing (so Docker volume mounts work) ───────────
 
 if [ ! -f "settings.json" ]; then
@@ -52,11 +37,15 @@ if [ ! -f "settings.json" ]; then
     echo -e "${GREEN}✓${NC} Created default settings.json"
 fi
 
-if [ ! -f "instructions.txt" ] && [ -f "instructions.txt" ]; then
-    echo -e "${GREEN}✓${NC} instructions.txt exists"
-fi
-
 mkdir -p uploads output
+
+# ── Create .claude dirs if missing (for volume mounts) ─────────────────────
+
+mkdir -p "$HOME/.claude"
+
+if [ ! -f "$HOME/.claude.json" ]; then
+    echo '{}' > "$HOME/.claude.json"
+fi
 
 # ── Build and run ──────────────────────────────────────────────────────────
 
@@ -65,6 +54,22 @@ echo "Building Docker image (this may take a few minutes on first run)..."
 echo ""
 
 docker compose up --build -d
+
+# ── Check if Claude CLI is authenticated inside the container ──────────────
+
+echo ""
+echo "Checking Claude CLI authentication..."
+
+if docker compose exec -T app claude -p "hi" --output-format text --max-turns 1 > /dev/null 2>&1; then
+    echo -e "${GREEN}✓${NC} Claude CLI is authenticated"
+else
+    echo -e "${YELLOW}Claude CLI is not logged in. Launching login inside the container...${NC}"
+    echo "A browser window will open — log in with your Claude account."
+    echo ""
+    docker compose exec app claude login
+    echo ""
+    echo -e "${GREEN}✓${NC} Authentication complete"
+fi
 
 echo ""
 echo -e "${GREEN}══════════════════════════════════════════════${NC}"

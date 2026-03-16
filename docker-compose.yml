@@ -6,6 +6,7 @@ services:
     volumes:
       # Mount Claude CLI auth so the container can use your subscription
       - ${HOME}/.claude:/root/.claude
+      - ${HOME}/.claude.json:/root/.claude.json
       # Persist uploaded templates and generated output between restarts
       - ./uploads:/app/uploads
       - ./output:/app/output

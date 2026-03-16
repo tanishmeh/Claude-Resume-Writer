@@ -41,33 +41,11 @@ Claude Resume Writer takes your existing resume (LaTeX or PDF), a set of tailori
 
 The fastest way to get running — no need to install Python, TeX, or manage dependencies.
 
-### 1. Install and Authenticate Claude Code CLI
-
-Install the CLI:
-
-```bash
-npm install -g @anthropic-ai/claude-code
-```
-
-Log in (this opens your browser to authenticate):
-
-```bash
-claude login
-```
-
-Verify it's working:
-
-```bash
-claude -p "Hello" --output-format text
-```
-
-> You need an active **Claude Pro** (or higher) subscription — no API key required.
-
-### 2. Install Docker Desktop
+### 1. Install Docker Desktop
 
 Download and install [Docker Desktop](https://www.docker.com/products/docker-desktop/). Make sure it's running before proceeding.
 
-### 3. One-Click Setup
+### 2. One-Click Setup
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/claude-resume-writer.git
@@ -75,13 +53,15 @@ cd claude-resume-writer
 ./docker-setup.sh
 ```
 
-That's it. Open [http://localhost:5001](http://localhost:5001).
-
 The setup script will:
 1. Verify Docker is installed and running
-2. Check that your Claude CLI is authenticated
-3. Build the Docker image (Python + TeX Live + Claude CLI)
-4. Start the container with your Claude auth mounted
+2. Build the Docker image (Python + TeX Live + Claude CLI)
+3. Start the container
+4. Check if Claude CLI is authenticated — if not, it will prompt you to log in (opens a browser window)
+
+Once complete, open [http://localhost:5001](http://localhost:5001).
+
+> You need an active **Claude Pro** (or higher) subscription — no API key required. Your auth credentials are stored in mounted volumes so you only need to log in once.
 
 ### Docker Commands
 
