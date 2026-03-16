@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      # Mount Claude CLI auth so the container can use your subscription
+      - ${HOME}/.claude:/root/.claude
+      # Persist uploaded templates and generated output between restarts
+      - ./uploads:/app/uploads
+      - ./output:/app/output
+      # Persist user settings
+      - ./settings.json:/app/settings.json
+      - ./instructions.txt:/app/instructions.txt
+    environment:
+      - PYTHONUNBUFFERED=1

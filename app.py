@@ -55,6 +55,7 @@ for _candidate in [
     "/Library/TeX/texbin/pdflatex",
     "/usr/local/texlive/2026basic/bin/universal-darwin/pdflatex",
     "/usr/local/bin/pdflatex",
+    "/usr/bin/pdflatex",
 ]:
     if os.path.isfile(_candidate):
         PDFLATEX = _candidate

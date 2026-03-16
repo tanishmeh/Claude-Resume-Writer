@@ -36,7 +36,45 @@ Claude Resume Writer takes your existing resume (LaTeX or PDF), a set of tailori
 - **BasicTeX** (or full TeX Live) — for compiling LaTeX to PDF
 - **macOS, Linux, or WSL** (Claude Code CLI requirement)
 
-## Setup
+## Quick Start with Docker (Recommended)
+
+The fastest way to get running — no need to install Python, TeX, or manage dependencies.
+
+### Prerequisites
+
+- **Docker Desktop** — [download here](https://www.docker.com/products/docker-desktop/)
+- **Claude Code CLI** — installed and authenticated on your host machine
+
+### One-Click Setup
+
+```bash
+git clone https://github.com/YOUR_USERNAME/claude-resume-writer.git
+cd claude-resume-writer
+./docker-setup.sh
+```
+
+That's it. Open [http://localhost:5000](http://localhost:5000).
+
+The setup script will:
+1. Verify Docker is installed and running
+2. Check that your Claude CLI is authenticated
+3. Build the Docker image (Python + TeX Live + Claude CLI)
+4. Start the container with your Claude auth mounted
+
+### Docker Commands
+
+```bash
+docker compose up -d       # Start the app
+docker compose down        # Stop the app
+docker compose logs -f     # View logs
+docker compose up --build  # Rebuild after code changes
+```
+
+> **Note:** The container mounts your `~/.claude` directory to authenticate with Claude. Your uploaded templates, generated output, and settings persist on your host machine.
+
+---
+
+## Manual Setup (Without Docker)
 
 ### 1. Install Claude Code CLI
 

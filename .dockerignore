@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.py[cod]
+.env
+.DS_Store
+.claude/
+.git/
+.gitignore
+uploads/
+output/
+settings.json
