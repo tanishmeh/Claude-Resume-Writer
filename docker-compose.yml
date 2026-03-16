@@ -2,7 +2,7 @@ services:
   app:
     build: .
     ports:
-      - "5000:5000"
+      - "5001:5001"
     volumes:
       # Mount Claude CLI auth so the container can use your subscription
       - ${HOME}/.claude:/root/.claude

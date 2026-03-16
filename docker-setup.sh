@@ -69,7 +69,7 @@ docker compose up --build -d
 echo ""
 echo -e "${GREEN}══════════════════════════════════════════════${NC}"
 echo -e "${GREEN}  Claude Resume Writer is running!${NC}"
-echo -e "${GREEN}  Open: http://localhost:5000${NC}"
+echo -e "${GREEN}  Open: http://localhost:5001${NC}"
 echo -e "${GREEN}══════════════════════════════════════════════${NC}"
 echo ""
 echo "Useful commands:"

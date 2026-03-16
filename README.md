@@ -4,6 +4,7 @@ A full-stack web application that uses **Claude Code CLI** to automatically tail
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![Flask](https://img.shields.io/badge/Flask-3.0+-green)
+![Docker](https://img.shields.io/badge/Docker-supported-blue)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ## What It Does
@@ -28,24 +29,45 @@ Claude Resume Writer takes your existing resume (LaTeX or PDF), a set of tailori
 - **Model selection** — choose which Claude model to use (Sonnet, Opus, etc.)
 - **Dark mode** — toggle between light and dark themes
 - **Animated UI** — smooth transitions when generating and clearing results
+- **Docker support** — one-click setup with Docker
 
 ## Requirements
 
-- **Python 3.10+**
-- **Claude Code CLI** — installed and authenticated with a Claude Pro subscription
-- **BasicTeX** (or full TeX Live) — for compiling LaTeX to PDF
+- **Claude Code CLI** — installed and authenticated with a Claude Pro (or higher) subscription
 - **macOS, Linux, or WSL** (Claude Code CLI requirement)
+- **Docker Desktop** (for Docker setup) **or** Python 3.10+ and BasicTeX (for manual setup)
 
 ## Quick Start with Docker (Recommended)
 
 The fastest way to get running — no need to install Python, TeX, or manage dependencies.
 
-### Prerequisites
+### 1. Install and Authenticate Claude Code CLI
 
-- **Docker Desktop** — [download here](https://www.docker.com/products/docker-desktop/)
-- **Claude Code CLI** — installed and authenticated on your host machine
+Install the CLI:
 
-### One-Click Setup
+```bash
+npm install -g @anthropic-ai/claude-code
+```
+
+Log in (this opens your browser to authenticate):
+
+```bash
+claude login
+```
+
+Verify it's working:
+
+```bash
+claude -p "Hello" --output-format text
+```
+
+> You need an active **Claude Pro** (or higher) subscription — no API key required.
+
+### 2. Install Docker Desktop
+
+Download and install [Docker Desktop](https://www.docker.com/products/docker-desktop/). Make sure it's running before proceeding.
+
+### 3. One-Click Setup
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/claude-resume-writer.git
@@ -53,7 +75,7 @@ cd claude-resume-writer
 ./docker-setup.sh
 ```
 
-That's it. Open [http://localhost:5000](http://localhost:5000).
+That's it. Open [http://localhost:5001](http://localhost:5001).
 
 The setup script will:
 1. Verify Docker is installed and running
@@ -76,15 +98,27 @@ docker compose up --build  # Rebuild after code changes
 
 ## Manual Setup (Without Docker)
 
-### 1. Install Claude Code CLI
+### 1. Install and Authenticate Claude Code CLI
 
-Follow the official instructions at [claude.ai/claude-code](https://claude.ai/claude-code) to install and authenticate the CLI. You need an active **Claude Pro** (or higher) subscription — no API key required.
+Install the CLI:
+
+```bash
+npm install -g @anthropic-ai/claude-code
+```
+
+Log in (this opens your browser to authenticate):
+
+```bash
+claude login
+```
 
 Verify it's working:
 
 ```bash
 claude -p "Hello" --output-format text
 ```
+
+> You need an active **Claude Pro** (or higher) subscription — no API key required.
 
 ### 2. Install BasicTeX (for PDF compilation)
 
@@ -124,7 +158,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open your browser to [http://localhost:5000](http://localhost:5000).
+Open your browser to [http://localhost:5001](http://localhost:5001).
 
 ## How to Use
 
@@ -149,6 +183,9 @@ claude-resume-writer/
 ├── app.py                 # Flask backend — API routes, Claude CLI integration, LaTeX compilation
 ├── instructions.txt       # Default tailoring instructions for Claude
 ├── requirements.txt       # Python dependencies
+├── Dockerfile             # Docker image definition
+├── docker-compose.yml     # Docker Compose configuration
+├── docker-setup.sh        # One-click Docker setup script
 ├── templates/
 │   └── index.html         # Main HTML template
 ├── static/
@@ -201,12 +238,21 @@ Install the Helvetica font package:
 sudo /Library/TeX/texbin/tlmgr install helvetic
 ```
 
-### "Claude CLI timed out"
+### "Claude CLI timed out" or "Claude exited with code 1"
 
-Ensure Claude Code CLI is installed and authenticated. Test with:
+Ensure Claude Code CLI is installed and authenticated:
 
 ```bash
+claude login
 claude -p "Hello" --output-format text
+```
+
+### Port 5001 already in use
+
+Kill the process using port 5001:
+
+```bash
+lsof -ti:5001 | xargs kill
 ```
 
 ### Resume doesn't fit on one page
