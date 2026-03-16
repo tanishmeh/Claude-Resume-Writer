@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Helper</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ── Onboarding overlay (first-time resume upload) ── -->
+<div id="onboarding" class="overlay hidden">
+    <div class="overlay-card">
+        <h1>Welcome to Job Helper</h1>
+        <p>Upload your resume template to get started. Accepted formats: <strong>.tex</strong> or <strong>.pdf</strong></p>
+        <label class="upload-area" id="onboarding-upload-area">
+            <input type="file" id="onboarding-file" accept=".tex,.pdf" hidden>
+            <div class="upload-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+            </div>
+            <span class="upload-text">Click to select or drag &amp; drop your resume</span>
+            <span class="upload-hint">.tex or .pdf</span>
+        </label>
+        <div id="onboarding-status" class="status-msg hidden"></div>
+    </div>
+</div>
+
+<!-- ── Settings panel (slides from right) ── -->
+<div id="settings-backdrop" class="backdrop hidden"></div>
+<aside id="settings-panel" class="settings-panel hidden">
+    <div class="settings-header">
+        <h2>Settings</h2>
+        <button id="settings-close" class="icon-btn" aria-label="Close settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        </button>
+    </div>
+
+    <div class="settings-body">
+        <!-- Template management -->
+        <section class="settings-section">
+            <h3>Resume Template</h3>
+            <p class="settings-hint" id="current-template-name">No template loaded</p>
+            <label class="upload-btn">
+                <input type="file" id="settings-file" accept=".tex,.pdf" hidden>
+                Upload New Template
+            </label>
+            <div id="settings-upload-status" class="status-msg hidden"></div>
+        </section>
+
+        <!-- Model selection -->
+        <section class="settings-section">
+            <h3>Model</h3>
+            <p class="settings-hint">Choose which Claude model to use for generation.</p>
+            <select id="model-select" class="select-input">
+                <option value="sonnet">Claude Sonnet (Fast)</option>
+                <option value="opus">Claude Opus (Most capable)</option>
+                <option value="haiku">Claude Haiku (Fastest)</option>
+            </select>
+            <div id="model-status" class="status-msg hidden"></div>
+        </section>
+
+        <!-- Instructions -->
+        <section class="settings-section">
+            <h3>Instructions for Claude</h3>
+            <p class="settings-hint">These instructions guide how Claude tailors your resume.</p>
+            <textarea id="instructions-input" placeholder="Enter instructions for Claude..."></textarea>
+            <button id="save-instructions" class="btn btn-secondary">Save Instructions</button>
+            <div id="instructions-status" class="status-msg hidden"></div>
+        </section>
+    </div>
+</aside>
+
+<!-- ── Main app ── -->
+<div id="app" class="app hidden">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">Job Helper</h1>
+        </div>
+        <div class="header-right">
+            <!-- Dark mode toggle -->
+            <button id="dark-mode-toggle" class="icon-btn" aria-label="Toggle dark mode">
+                <svg id="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden">
+                    <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg id="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <!-- Settings -->
+            <button id="settings-open" class="icon-btn" aria-label="Open settings">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="main">
+        <!-- Left: input panel -->
+        <section class="panel input-panel">
+            <h2 class="panel-title">Job Description</h2>
+            <textarea id="job-description" placeholder="Paste the job description here..."></textarea>
+
+            <!-- Output log (hidden by default, appears on generate) -->
+            <div id="output-box" class="output-box">
+                <div class="output-box-header">
+                    <span class="output-box-title">
+                        <svg class="spinner" width="16" height="16" viewBox="0 0 24 24" id="output-spinner"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="30 70" stroke-linecap="round"/></svg>
+                        <span id="output-box-label">Claude is thinking...</span>
+                    </span>
+                </div>
+                <div id="output-log" class="output-log"></div>
+            </div>
+
+            <div class="input-panel-footer">
+                <button id="generate-btn" class="btn btn-primary">
+                    <span class="btn-label">Generate Tailored Resume</span>
+                    <span class="btn-spinner hidden">
+                        <svg class="spinner" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="30 70" stroke-linecap="round"/></svg>
+                        Generating...
+                    </span>
+                </button>
+                <button id="clear-btn" class="btn btn-secondary hidden">Clear</button>
+            </div>
+            <div id="generate-status" class="status-msg hidden"></div>
+        </section>
+
+        <!-- Right: preview panel -->
+        <section class="panel preview-panel">
+            <div class="preview-header">
+                <h2 class="panel-title">Preview</h2>
+                <div id="download-btns" class="download-btns hidden">
+                    <a id="dl-tex" class="btn btn-sm" href="/api/download/tex" download>Download .tex</a>
+                    <a id="dl-pdf" class="btn btn-sm" href="/api/download/pdf" download>Download .pdf</a>
+                </div>
+            </div>
+            <div id="preview-area" class="preview-area">
+                <div id="preview-placeholder" class="preview-placeholder">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                    <p>Your tailored resume will appear here</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

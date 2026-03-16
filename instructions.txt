@@ -1,0 +1,30 @@
+I am attaching my resume in LaTeX format and a job description. Tailor my resume to maximize my chances of landing this specific role. Follow every instruction below precisely.
+Font & ATS Compliance:
+* Use Helvetica (via \usepackage{helvet}) as the font — it is ATS-friendly, sans-serif, and universally parsed.
+* Body text: 10pt. Section headers: 11pt bold. Name: 16pt bold. Contact line: 9.5pt.
+* Save/compile as PDF. Single-column layout only — no tables for layout except tabularx for aligning dates to the right. No graphics, no icons, no color on text (dark gray #1A1A1A is acceptable). Standard bullet points only (\textbullet).
+Layout & Spacing:
+* Margins: 0.45in left/right, 0.35in top, 0.3in bottom.
+* The resume MUST fit on exactly one page. You may tweak wording to fit, but do not remove sections or substantive content.
+* Minimize whitespace: use justified text alignment where possible so sentences span the full line width. Tighten vertical spacing between sections — the gap between a section title, its horizontal rule, and the content below should be compact (use \titleformat and \titlespacing* to reduce this). Set \tolerance=200 and \emergencystretch=1em to avoid bad word spacing.
+* Use \vspace adjustments to eliminate excess space. There should be no large blank gaps anywhere on the page.
+Structure & Formatting:
+* Sections in this order: Name/Contact, Summary, Experience, Projects, Skills, Education, Certifications.
+* Experience and Projects: Role/title on the left, date on the RIGHT side of the same line (use tabularx with {@{}X r@{}}). Do NOT put dates on a separate line below the role. Do NOT include a "Tech:" line under each job — all technologies belong in the Skills section.
+* Experience: 3–4 bullet points per role.
+* Projects: 2–3 bullet points per project.
+* Education: University name and degree on the left, dates right-aligned on the same line (use tabularx).
+* Certifications: Each certification on 1–2 lines max. List skills learned from each certification (not tools used). Ensure NO skill listed in certifications is repeated in the Skills section.
+* Bold all quantified accomplishments and key impact metrics inside bullet points (e.g., percentages, multipliers, counts, timeframes).
+* Contact line must include: location, phone, email (as mailto hyperlink), and LinkedIn profile URL (as clickable hyperlink). Separate with \,|\,.
+Content Tailoring:
+* Rewrite the Summary to lead with the exact technologies and domain keywords from the job description (e.g., if the role says "Generative AI," "RAG," "agentic frameworks," "capital markets" — those exact phrases should appear prominently and bolded in the summary).
+* Mirror the job description's language in bullet points where natural. If the JD mentions "agentic frameworks," use that phrase. If it mentions "data pipelines," use that phrase. Weave JD keywords into accomplishments organically — do not keyword-stuff.
+* Add a Domain line in Skills that reflects the job's industry-specific terminology (e.g., "Capital Markets Data, Quantitative Modeling, Risk Management").
+* In the Skills section, use these categories: Languages, Frontend, Domain and others as needed. Place Languages and Frontend on the same line separated by \quad.
+Verification — do all of this before sending:
+1. Compile with pdflatex twice (for stable cross-references). Confirm output is exactly 1 page.
+2. Check for zero Overfull \hbox and Underfull \hbox warnings in the log.
+3. Extract text with pypdf and verify: all sections present, all contact info present (name, phone, email, LinkedIn), all key JD keywords appear, all bolded metrics are present, bullet counts are correct (3–4 for experience, 2–3 for projects), no skill repetition between Skills and Certifications sections.
+4. Print the full extracted text and the verification checklist results before presenting the final files.
+Output: Provide both the compiled PDF and the .tex source file. Take your time and be thorough.
