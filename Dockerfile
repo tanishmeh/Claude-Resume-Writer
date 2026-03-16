@@ -20,8 +20,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Create runtime directories
-RUN mkdir -p uploads output
+RUN mkdir -p uploads output /root/.claude
 
-EXPOSE 5000
+# Initialize .claude.json so Claude CLI doesn't complain about missing config
+RUN echo '{}' > /root/.claude.json
+
+EXPOSE 5001
 
 CMD ["python", "app.py"]

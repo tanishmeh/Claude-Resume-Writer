@@ -22,5 +22,13 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Claude
+# Claude Code auth data (sensitive tokens/credentials)
 .claude/
+.claude-data/
+.claude.json
+
+# Docker volumes and data
+docker-data/
+
+# Instructions (user-specific)
+instructions.txt

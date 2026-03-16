@@ -6,6 +6,7 @@ set -e
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
 echo ""
@@ -37,15 +38,11 @@ if [ ! -f "settings.json" ]; then
     echo -e "${GREEN}✓${NC} Created default settings.json"
 fi
 
-mkdir -p uploads output
-
-# ── Create .claude dirs if missing (for volume mounts) ─────────────────────
-
-mkdir -p "$HOME/.claude"
-
-if [ ! -f "$HOME/.claude.json" ]; then
-    echo '{}' > "$HOME/.claude.json"
+if [ ! -f "instructions.txt" ]; then
+    touch instructions.txt
 fi
+
+mkdir -p uploads output
 
 # ── Build and run ──────────────────────────────────────────────────────────
 
@@ -55,30 +52,17 @@ echo ""
 
 docker compose up --build -d
 
-# ── Check if Claude CLI is authenticated inside the container ──────────────
-
-echo ""
-echo "Checking Claude CLI authentication..."
-
-if docker compose exec -T app claude -p "hi" --output-format text --max-turns 1 > /dev/null 2>&1; then
-    echo -e "${GREEN}✓${NC} Claude CLI is authenticated"
-else
-    echo -e "${YELLOW}Claude CLI is not logged in. Launching login inside the container...${NC}"
-    echo "A browser window will open — log in with your Claude account."
-    echo ""
-    docker compose exec app claude login
-    echo ""
-    echo -e "${GREEN}✓${NC} Authentication complete"
-fi
-
 echo ""
 echo -e "${GREEN}══════════════════════════════════════════════${NC}"
 echo -e "${GREEN}  Claude Resume Writer is running!${NC}"
 echo -e "${GREEN}  Open: http://localhost:5001${NC}"
 echo -e "${GREEN}══════════════════════════════════════════════${NC}"
 echo ""
+echo "You'll be prompted to sign in with your Claude account in the browser."
+echo ""
 echo "Useful commands:"
-echo "  docker compose logs -f    # View logs"
-echo "  docker compose down       # Stop the app"
-echo "  docker compose up -d      # Restart the app"
+echo "  docker compose logs -f     # View logs"
+echo "  docker compose down        # Stop the app"
+echo "  docker compose up -d       # Restart the app"
+echo "  docker compose up --build  # Rebuild after code changes"
 echo ""

@@ -2,13 +2,30 @@ import os
 import subprocess
 import json
 import re
+import hashlib
+import base64
+import secrets
 from pathlib import Path
 
+import requests as http_requests
 from flask import (
-    Flask, render_template, request, jsonify, send_file, Response, stream_with_context,
+    Flask, render_template, request, jsonify, send_file, Response,
+    stream_with_context, redirect, session, url_for,
 )
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", secrets.token_hex(32))
+
+# ── Claude Code OAuth constants ──────────────────────────────────────────────
+CLAUDE_CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
+CLAUDE_AUTH_URL = "https://claude.ai/oauth/authorize"
+CLAUDE_TOKEN_URL = "https://platform.claude.com/v1/oauth/token"
+CLAUDE_REDIRECT_URI = "http://localhost:5001/callback"
+CLAUDE_PROFILE_URL = "https://api.anthropic.com/api/oauth/profile"
+CLAUDE_SCOPES = "org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload"
+
+CLAUDE_CONFIG = Path.home() / ".claude.json"
+CLAUDE_CREDENTIALS = Path.home() / ".claude" / ".credentials.json"
 
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -20,6 +37,99 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 OUTPUT_DIR.mkdir(exist_ok=True)
 
 DEFAULT_MODEL = "sonnet"
+
+
+# ── Claude Code OAuth helpers ────────────────────────────────────────────────
+
+def _generate_pkce():
+    """Generate PKCE code_verifier and code_challenge (S256)."""
+    verifier = base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=").decode()
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode()).digest()
+    ).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def is_claude_authenticated():
+    """Check if Claude Code credentials exist and have tokens."""
+    if not CLAUDE_CREDENTIALS.exists():
+        return False
+    try:
+        creds = json.loads(CLAUDE_CREDENTIALS.read_text())
+        return bool(creds.get("claudeAiOauth", {}).get("accessToken"))
+    except Exception:
+        return False
+
+
+def _store_claude_credentials(token_data, profile_data):
+    """Write credentials in the format Claude Code expects."""
+    # Write tokens to ~/.claude/.credentials.json
+    CLAUDE_CREDENTIALS.parent.mkdir(parents=True, exist_ok=True)
+    creds = {
+        "claudeAiOauth": {
+            "accessToken": token_data["access_token"],
+            "refreshToken": token_data.get("refresh_token", ""),
+            "expiresAt": int(
+                (token_data.get("expires_in", 3600) * 1000) +
+                __import__("time").time() * 1000
+            ),
+            "scopes": token_data.get("scope", CLAUDE_SCOPES),
+            "subscriptionType": profile_data.get("subscriptionType"),
+            "rateLimitTier": profile_data.get("rateLimitTier"),
+        }
+    }
+    CLAUDE_CREDENTIALS.write_text(json.dumps(creds, indent=2))
+    os.chmod(str(CLAUDE_CREDENTIALS), 0o600)
+
+    # Update ~/.claude.json with account info
+    config = {}
+    if CLAUDE_CONFIG.exists():
+        try:
+            config = json.loads(CLAUDE_CONFIG.read_text())
+        except Exception:
+            pass
+
+    account = profile_data.get("rawProfile", {})
+    config["oauthAccount"] = {
+        "accountUuid": account.get("account", {}).get("uuid", ""),
+        "emailAddress": account.get("account", {}).get("email_address", ""),
+        "organizationUuid": account.get("organization", {}).get("uuid", ""),
+        "displayName": account.get("account", {}).get("display_name", ""),
+        "hasExtraUsageEnabled": profile_data.get("hasExtraUsageEnabled", False),
+        "billingType": profile_data.get("billingType"),
+        "accountCreatedAt": account.get("account", {}).get("created_at", ""),
+        "subscriptionCreatedAt": account.get("organization", {}).get("created_at", ""),
+    }
+    CLAUDE_CONFIG.write_text(json.dumps(config, indent=2))
+
+
+def _fetch_profile(access_token):
+    """Fetch profile info from Anthropic API and return structured data."""
+    resp = http_requests.get(
+        CLAUDE_PROFILE_URL,
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        },
+        timeout=10,
+    )
+    resp.raise_for_status()
+    raw = resp.json()
+
+    org_type = raw.get("organization", {}).get("organization_type", "")
+    sub_map = {
+        "claude_max": "max", "claude_pro": "pro",
+        "claude_enterprise": "enterprise", "claude_team": "team",
+    }
+
+    return {
+        "subscriptionType": sub_map.get(org_type),
+        "rateLimitTier": raw.get("organization", {}).get("rate_limit_tier"),
+        "hasExtraUsageEnabled": raw.get("organization", {}).get("has_extra_usage_enabled", False),
+        "billingType": raw.get("organization", {}).get("billing_type"),
+        "displayName": raw.get("account", {}).get("display_name"),
+        "rawProfile": raw,
+    }
 
 
 def load_settings():
@@ -114,11 +224,106 @@ def _extract_latex(text: str) -> str:
     return text.strip()
 
 
+# ── Auth Routes ───────────────────────────────────────────────────────────────
+
+
+@app.route("/login")
+def login_page():
+    """Show the login page if not authenticated, otherwise redirect to app."""
+    if is_claude_authenticated():
+        return redirect("/")
+    # Generate PKCE pair and store verifier in session
+    verifier, challenge = _generate_pkce()
+    state = secrets.token_urlsafe(32)
+    session["pkce_verifier"] = verifier
+    session["oauth_state"] = state
+    auth_url = (
+        f"{CLAUDE_AUTH_URL}?client_id={CLAUDE_CLIENT_ID}"
+        f"&response_type=code"
+        f"&redirect_uri={CLAUDE_REDIRECT_URI}"
+        f"&scope={CLAUDE_SCOPES.replace(' ', '+')}"
+        f"&code_challenge={challenge}"
+        f"&code_challenge_method=S256"
+        f"&state={state}"
+    )
+    return render_template("login.html", auth_url=auth_url)
+
+
+@app.route("/callback")
+def oauth_callback():
+    """Handle the OAuth redirect from Claude. The browser arrives here with ?code=...&state=..."""
+    code = request.args.get("code", "").strip()
+    state = request.args.get("state", "").strip()
+
+    if not code:
+        return render_template("login.html", auth_url="/login", error="No authorization code received. Please try again.")
+
+    verifier = session.get("pkce_verifier")
+    expected_state = session.get("oauth_state")
+    if not verifier:
+        return redirect("/login")
+
+    if state != expected_state:
+        return redirect("/login")
+
+    # Exchange code for tokens
+    try:
+        token_resp = http_requests.post(
+            CLAUDE_TOKEN_URL,
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": CLAUDE_REDIRECT_URI,
+                "client_id": CLAUDE_CLIENT_ID,
+                "code_verifier": verifier,
+                "state": state,
+            },
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=15,
+        )
+        if token_resp.status_code != 200:
+            error_detail = token_resp.text
+            app.logger.error(f"Token exchange failed: {token_resp.status_code} {error_detail}")
+            return redirect("/login")
+        token_data = token_resp.json()
+    except Exception as e:
+        app.logger.error(f"Token exchange failed: {e}")
+        return redirect("/login")
+
+    # Fetch profile info
+    try:
+        profile = _fetch_profile(token_data["access_token"])
+    except Exception as e:
+        app.logger.error(f"Profile fetch failed: {e}")
+        return redirect("/login")
+
+    # Store credentials where Claude Code expects them
+    try:
+        _store_claude_credentials(token_data, profile)
+    except Exception as e:
+        app.logger.error(f"Failed to store credentials: {e}")
+        return redirect("/login")
+
+    # Clear session PKCE data
+    session.pop("pkce_verifier", None)
+    session.pop("oauth_state", None)
+
+    return redirect("/")
+
+
+@app.route("/api/auth/status")
+def auth_status():
+    """Check if Claude Code is authenticated."""
+    return jsonify({"authenticated": is_claude_authenticated()})
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 
 @app.route("/")
 def index():
+    if not is_claude_authenticated():
+        return redirect("/login")
     return render_template("index.html")
 
 

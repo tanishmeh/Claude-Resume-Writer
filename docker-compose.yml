@@ -4,14 +4,16 @@ services:
     ports:
       - "5001:5001"
     volumes:
-      # Mount Claude CLI auth so the container can use your subscription
-      - ${HOME}/.claude:/root/.claude
-      - ${HOME}/.claude.json:/root/.claude.json
       # Persist uploaded templates and generated output between restarts
       - ./uploads:/app/uploads
       - ./output:/app/output
       # Persist user settings
       - ./settings.json:/app/settings.json
       - ./instructions.txt:/app/instructions.txt
+      # Persist Claude Code authentication between restarts
+      - claude-data:/root/.claude
     environment:
       - PYTHONUNBUFFERED=1
+
+volumes:
+  claude-data:
